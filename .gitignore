@@ -1,0 +1,16 @@
+# Build artifacts
+host-streamer/host-streamer
+host-streamer/host-streamer.exe
+
+# Fetched embed binaries (run ./host-streamer/fetch-embed.sh before building)
+host-streamer/embed/
+
+# MediaMTX auto-generated certs
+auto.crt
+auto.key
+
+# Editors / OS
+.DS_Store
+*.swp
+.idea/
+.vscode/

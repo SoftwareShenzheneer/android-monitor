@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wireless Monitor — Development Plan</title>
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --bg-soft: #eef0f7;
+    --card: #ffffff;
+    --text: #1e2433;
+    --muted: #5c6678;
+    --border: #e3e6ef;
+    --accent: #4f46e5;
+    --accent-soft: #eef0ff;
+    --cyan: #0891b2;
+    --done: #10b981;
+    --done-soft: #e7f8f1;
+    --next: #f59e0b;
+    --next-soft: #fef3e2;
+    --code-bg: #0f172a;
+    --code-text: #e2e8f0;
+    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.06);
+    --shadow-lg: 0 2px 4px rgba(16,24,40,.08), 0 16px 40px rgba(16,24,40,.10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1117;
+      --bg-soft: #151a23;
+      --card: #171c26;
+      --text: #e6e9f0;
+      --muted: #9aa3b2;
+      --border: #262d3a;
+      --accent: #7c74f7;
+      --accent-soft: #201d3a;
+      --cyan: #22d3ee;
+      --done: #34d399;
+      --done-soft: #0c2f24;
+      --next: #fbbf24;
+      --next-soft: #33270c;
+      --code-bg: #0b0e14;
+      --code-text: #dbe2ee;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+      --shadow-lg: 0 2px 4px rgba(0,0,0,.5), 0 16px 40px rgba(0,0,0,.45);
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .hero {
+    background: linear-gradient(135deg, #4f46e5 0%, #6d28d9 55%, #9333ea 100%);
+    color: #fff;
+    padding: 72px 24px 64px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(600px 300px at 70% 20%, rgba(255,255,255,.18), transparent 70%);
+    pointer-events: none;
+  }
+  .hero-inner { position: relative; max-width: 880px; margin: 0 auto; }
+  .hero .kicker {
+    text-transform: uppercase;
+    letter-spacing: .18em;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: .85;
+  }
+  .hero h1 {
+    margin: 10px 0 12px;
+    font-size: clamp(30px, 5vw, 46px);
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -.02em;
+  }
+  .hero p.sub {
+    margin: 0 auto;
+    max-width: 640px;
+    font-size: 17px;
+    opacity: .92;
+  }
+  .chips { margin-top: 24px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .chip {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.16);
+    border: 1px solid rgba(255,255,255,.28);
+    backdrop-filter: blur(4px);
+  }
+
+  .container { max-width: 960px; margin: 0 auto; padding: 0 20px 80px; }
+
+  section { margin-top: 56px; }
+
+  h2 {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    margin: 0 0 6px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  h2 .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px; height: 30px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .section-note { color: var(--muted); margin: 0 0 20px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+  .card + .card { margin-top: 16px; }
+
+  .grid { display: grid; gap: 16px; }
+  @media (min-width: 720px) { .grid.cols-2 { grid-template-columns: 1fr 1fr; } .grid.cols-3 { grid-template-columns: repeat(3, 1fr); } }
+
+  code {
+    font-family: "SF Mono", ui-monospace, "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+    font-size: .88em;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 6px;
+    color: var(--accent);
+  }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    border-radius: 12px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.55;
+    box-shadow: var(--shadow);
+  }
+  pre code { background: none; border: none; padding: 0; color: inherit; }
+
+  ul, ol { padding-left: 1.25em; }
+  li { margin: 5px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Pipeline diagram */
+  .pipe { display: flex; flex-direction: column; gap: 0; }
+  .node {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+  .node .badge {
+    flex: 0 0 auto;
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .node h3 { margin: 0 0 4px; font-size: 16px; }
+  .node p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .node code { font-size: 13px; }
+  .arrow {
+    display: flex; align-items: center; justify-content: center;
+    padding: 6px 0;
+    color: var(--muted);
+    font-size: 13px;
+    gap: 10px;
+  }
+  .arrow .line { width: 2px; height: 26px; background: var(--border); }
+  .arrow .tag {
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--muted);
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+
+  /* Milestones */
+  .ms { display: flex; gap: 18px; align-items: flex-start; }
+  .ms-marker {
+    flex: 0 0 auto;
+    min-width: 44px;
+    text-align: center;
+  }
+  .ms-marker .dot {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; color: var(--muted);
+  }
+  .ms:not(:last-child)::before { display: none; }
+  .ms-body { flex: 1; }
+  .ms-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .ms-head h3 { margin: 0; font-size: 17px; }
+  .pill {
+    font-size: 11.5px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .04em;
+    padding: 3px 10px; border-radius: 999px;
+  }
+  .pill.next { background: var(--next-soft); color: var(--next); }
+  .pill.planned { background: var(--accent-soft); color: var(--accent); }
+  .ms-body ul { margin: 4px 0 0; color: var(--muted); }
+  .ms-body li strong { color: var(--text); }
+  .timeline-rail { border-left: 2px solid var(--border); margin-left: 21px; padding-left: 28px; display: flex; flex-direction: column; gap: 22px; }
+  @media (max-width: 560px) { .timeline-rail { margin-left: 0; padding-left: 0; border-left: none; } }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+
+  .checklist { list-style: none; padding: 0; }
+  .checklist li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px dashed var(--border); }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist .mark { color: var(--done); font-weight: 700; }
+
+  .refs a { display: block; padding: 6px 0; }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 32px 20px 56px;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin: 28px 0 24px;
+    padding: 6px;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: fit-content;
+  }
+  .tab {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 8px 18px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--card); color: var(--accent); box-shadow: var(--shadow); }
+
+  /* Implementation steps checklist */
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .steps li {
+    padding: 11px 0;
+    border-bottom: 1px dashed var(--border);
+    font-size: 14.5px;
+  }
+  .steps li:last-child { border-bottom: none; }
+  .steps .phase {
+    padding: 20px 0 4px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--accent);
+    border-bottom: none;
+  }
+  .steps .box {
+    display: inline-block;
+    width: 22px;
+    margin-right: 6px;
+    text-align: center;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .steps .done .box { color: var(--done); }
+  .steps .done { color: var(--muted); }
+  .steps code { font-size: 12.5px; }
+
+  .cmd-box {
+    margin: 8px 0 2px 28px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .cmd-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 5px 10px 5px 14px;
+    background: var(--bg-soft);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .cmd-box pre {
+    margin: 0;
+    padding: 12px 14px;
+    background: transparent;
+    box-shadow: none;
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .cmd-box pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--code-text);
+    font-size: 13px;
+  }
+  .copy-btn {
+    flex: 0 0 auto;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: inherit;
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: color .15s ease, border-color .15s ease;
+  }
+  .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .copy-btn.copied { color: var(--done); border-color: var(--done); }
+
+  .platform-tabs {
+    display: flex;
+    gap: 6px;
+    margin: 4px 0 20px;
+    padding: 6px;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: fit-content;
+  }
+  .ptab {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 8px 18px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+  }
+  .ptab:hover { color: var(--text); }
+  .ptab.active { background: var(--card); color: var(--accent); box-shadow: var(--shadow); }
+
+  .following {
+    text-align: center;
+    color: var(--muted);
+    font-size: 16px;
+    font-weight: 600;
+    padding: 48px 24px;
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="kicker">Development Plan</div>
+    <h1>Wireless Monitor</h1>
+    <p class="sub">Stream your laptop's screen over Wi-Fi to any browser — a wireless monitor with sub-second latency (WebRTC).</p>
+    <div class="chips">
+      <span class="chip">Arch / Hyprland first</span>
+      <span class="chip">Windows later</span>
+      <span class="chip">Browser (WebRTC) receiver</span>
+      <span class="chip">Low latency + crisp text</span>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="plan" onclick="showTab('plan')">Plan</button>
+    <button class="tab" data-tab="steps" onclick="showTab('steps')">Implementation Steps</button>
+  </nav>
+
+  <div id="tab-plan">
+
+  <section id="platforms">
+    <h2><span class="num">🌐</span> Supported systems</h2>
+    <p class="section-note">The plan is platform-agnostic — currently only one host system is wired up.</p>
+    <div class="card">
+      <p style="margin:0">Currently supported: <strong>Linux</strong> (Arch/Hyprland). <strong>Windows</strong> and <strong>macOS</strong> — following soon.</p>
+    </div>
+  </section>
+
+  <section id="context">
+    <h2><span class="num">1</span> Context</h2>
+    <p class="section-note">What this is and why.</p>
+    <div class="card">
+      <p style="margin-top:0">A <strong>wireless monitor</strong>: the laptop's screen is streamed over Wi-Fi to a <strong>browser on any device</strong> with sub-second latency (WebRTC). No input is sent back to the laptop — display-only. Built step by step as a learning project.</p>
+      <ul>
+        <li><strong>Linux (Arch/Hyprland) first</strong>, Windows as a later milestone.</li>
+        <li><strong>Both reading text and watching motion</strong> → target low latency (~100–300&nbsp;ms) <em>and</em> crisp, readable text.</li>
+        <li><strong>Host side is a single command/executable</strong> (a program on Linux, an <code>.exe</code> on Windows) that prints the URL and a <strong>QR code</strong> any device can scan to pair.</li>
+        <li><strong>What this is (and isn't):</strong> a point-to-point <strong>live screen mirror</strong> (like Moonlight/Sunshine, Parsec, Steam Link) — <em>not</em> video-on-demand like Netflix. We capture a live screen, encode in real time, and push it over the LAN with low latency. What we share with Netflix, YouTube, Twitch, and OBS is the backbone: FFmpeg + H.264.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Current state of the machine (verified)</h3>
+      <ul style="margin-bottom:0">
+        <li>Repo is scaffolded. PipeWire present.</li>
+        <li><strong>Installed now:</strong> FFmpeg 9.1, <code>wf-recorder</code> 0.6.0, <code>vainfo</code>, Go, MediaMTX (embedded in <code>host-streamer</code>). <strong>Dropped:</strong> the native Android app — the browser is the primary client.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="architecture">
+    <h2><span class="num">2</span> Architecture</h2>
+    <p class="section-note">Three pieces — two of which we build.</p>
+
+    <div class="pipe">
+      <div class="node">
+        <div class="badge">1</div>
+        <div>
+          <h3>Laptop screen</h3>
+          <p>Captured via <strong>Hyprland portal</strong> (Linux) or <strong>Windows gdigrab</strong>.</p>
+        </div>
+      </div>
+      <div class="arrow"><span class="line"></span><span class="tag">capture</span><span class="line"></span></div>
+      <div class="node">
+        <div class="badge">2</div>
+        <div>
+          <h3>FFmpeg <span style="font-weight:400;color:var(--muted)">— encode + stream</span></h3>
+          <p>H.264 encode → RTMP push. <em>Launched &amp; supervised by</em> <code>host-streamer</code>.</p>
+        </div>
+      </div>
+      <div class="arrow"><span class="line"></span><span class="tag">supervised by</span><span class="line"></span></div>
+      <div class="node">
+        <div class="badge">3</div>
+        <div>
+          <h3>host-streamer <span style="font-weight:400;color:var(--muted)">— Go; embeds MediaMTX + ffmpeg</span></h3>
+          <p>Finds the LAN IP, launches FFmpeg + MediaMTX, prints the URL <code>http://&lt;ip&gt;:8889/desktop</code> and a <strong>QR code</strong>.</p>
+        </div>
+      </div>
+      <div class="arrow"><span class="line"></span><span class="tag">Wi-Fi · open URL</span><span class="line"></span></div>
+      <div class="node">
+        <div class="badge">4</div>
+        <div>
+          <h3>Browser <span style="font-weight:400;color:var(--muted)">— WebRTC</span></h3>
+          <p>MediaMTX → WebRTC → any device with a browser (phone, tablet, laptop, TV).</p>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin:32px 0 12px">Why these choices</h3>
+    <div class="grid cols-2">
+      <div class="card">
+        <h3 style="margin-top:0">1 · Browser + WebRTC as the receiver</h3>
+        <p style="margin-bottom:0">Browsers can't read a raw <code>tcp://</code> MPEG-TS stream — they only speak HTTP/WebSocket/WebRTC. So we push the stream to <strong>MediaMTX</strong>, which fans it out to any browser over <strong>WebRTC</strong> (sub-second) with HLS as a fallback. Any device with a browser is a wireless display, with no app to install.</p>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">2 · Host orchestrator in Go</h3>
+        <p style="margin-bottom:0">One small source file → one static binary per OS (<code>host-streamer</code> on Linux, <code>host-streamer.exe</code> on Windows via <code>GOOS=windows go build</code>), no runtime to install. It supervises FFmpeg, finds the LAN IP, and renders a QR code. We do <em>not</em> reimplement capture/encoding — FFmpeg does the hard part.</p>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">3 · Hyprland capture via <code>wf-recorder</code></h3>
+        <p style="margin-bottom:0">You can't <code>x11grab</code> on Wayland. Capture uses <code>wf-recorder</code> (wlr-screencopy; installed and maintained) → FFmpeg. <code>wl-screenrec</code> was <strong>dropped</strong> — its Rust FFmpeg bindings don't build against FFmpeg 9. This is the least-certain link, so it's <strong>validated first in a spike</strong> before any app code.</p>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">4 · No client to build</h3>
+        <p style="margin-bottom:0">The browser is the client, so there's nothing to install or maintain on the receiving device. The host is one self-contained binary (MediaMTX + ffmpeg embedded).</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="milestones">
+    <h2><span class="num">3</span> Milestones</h2>
+    <p class="section-note">Staged so each step is verifiable on its own.</p>
+
+    <div class="timeline-rail">
+
+      <div class="ms">
+        <div class="ms-marker"><div class="dot" style="background:var(--next-soft);color:var(--next);border-color:var(--next)">M0</div></div>
+        <div class="ms-body">
+          <div class="ms-head"><h3>Spike — prove the risky bits first</h3><span class="pill next">Next up</span></div>
+          <ul>
+            <li>Get a known-good <strong>“Hyprland screen → H.264 → MPEG-TS → TCP”</strong> pipeline, verified on the phone via VLC, <em>before</em> writing any app code.</li>
+            <li>FFmpeg 9.1, <code>wf-recorder</code> 0.6.0, <code>vainfo</code>, and portal deps are <strong>already installed</strong> (<code>wl-screenrec</code> dropped — doesn't build against FFmpeg 9).</li>
+            <li>Nail the <code>wf-recorder</code> capture command (sanity-capture to a file first; verify with <code>pw-cli ls Node</code> / <code>pw-top</code>).</li>
+            <li>Produce a test stream: <code>capture → libx264 -preset veryfast -tune zerolatency → mpegts → tcp://0.0.0.0:PORT?listen=1</code>.</li>
+            <li>Verify: <code>ffplay tcp://…</code> locally, then VLC on the phone. Check VAAPI/NVENC availability.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ms">
+        <div class="ms-marker"><div class="dot">M1</div></div>
+        <div class="ms-body">
+          <div class="ms-head"><h3>Host streamer (Go)</h3><span class="pill planned">Planned</span></div>
+          <ul>
+            <li>New dir <code>host-streamer/</code> (<code>go.mod</code>, <code>main.go</code>): detect LAN IP, launch FFmpeg, print <code>tcp://&lt;ip&gt;:&lt;port&gt;</code> + a terminal QR code (<code>github.com/skip2/go-qrcode</code>), supervise/restart FFmpeg, clean shutdown on Ctrl-C.</li>
+            <li><code>go build</code> → single <code>host-streamer</code> binary.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ms">
+        <div class="ms-marker"><div class="dot" style="text-decoration:line-through">M2</div></div>
+        <div class="ms-body">
+          <div class="ms-head"><h3>Android app (dropped)</h3><span class="pill planned">Dropped</span></div>
+          <ul>
+            <li>The native Qt6 Android app is deferred — the browser (WebRTC) is the primary client, and <code>app/</code> is removed.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ms">
+        <div class="ms-marker"><div class="dot" style="background:var(--done-soft);color:var(--done);border-color:var(--done)">M5</div></div>
+        <div class="ms-body">
+          <div class="ms-head"><h3>Windows host</h3><span class="pill planned" style="background:var(--done-soft);color:var(--done)">Done</span></div>
+          <ul>
+            <li><code>host-streamer.exe</code> cross-compiles with MediaMTX <strong>and</strong> ffmpeg embedded (fully standalone).</li>
+            <li>Windows capture via ffmpeg's <code>gdigrab</code>; serves <code>http://&lt;ip&gt;:8889/desktop</code>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ms">
+        <div class="ms-marker"><div class="dot">M6</div></div>
+        <div class="ms-body">
+          <div class="ms-head"><h3>Polish <span style="font-weight:400;color:var(--muted)">(stretch)</span></h3><span class="pill planned">Planned</span></div>
+          <ul>
+            <li>Reconnect handling; hardware encode (VAAPI/NVENC/AMF); higher fps/res.</li>
+            <li>mDNS/Bonjour auto-discovery; kiosk wrapper (Chromium/Electron); OS auto-start; audio (later).</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="files">
+    <h2><span class="num">4</span> Critical files</h2>
+    <div class="card">
+      <ul style="margin:0">
+        <li><code>host-streamer/main.go</code> — Go orchestrator (IP discovery, FFmpeg + MediaMTX supervision, QR).</li>
+        <li><code>host-streamer/go.mod</code>, <code>go.sum</code></li>
+        <li><code>host-streamer/embed/</code> — the MediaMTX + ffmpeg binaries baked into the executable.</li>
+        <li><code>README.md</code> — setup + run instructions for both platforms.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="risks">
+    <h2><span class="num">5</span> Risks &amp; mitigations</h2>
+    <div class="card" style="padding:8px 24px">
+      <table>
+        <thead>
+          <tr><th>Risk</th><th>Mitigation</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Hyprland capture fiddly</td><td>Spike it first (M0); <code>wf-recorder</code> is installed and working</td></tr>
+          <tr><td>Windows <code>gdigrab</code> needs admin/flags</td><td><code>ddagrab</code> (Desktop Duplication) as a faster fallback</td></tr>
+          <tr><td>WebRTC blocked by an odd browser/network</td><td>HLS fallback at <code>http://&lt;ip&gt;:8888/desktop/index.m3u8</code></td></tr>
+          <tr><td>Large binary (embedded ffmpeg + MediaMTX)</td><td>fetch-embed.sh + gitignore to keep the repo light</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="verify">
+    <h2><span class="num">6</span> End-to-end verification</h2>
+    <div class="card">
+      <ol class="checklist" style="margin:0">
+        <li><span class="mark">1</span><span>On the laptop: run <code>./host-streamer</code> (or <code>host-streamer.exe</code>) → terminal shows a URL + QR.</span></li>
+        <li><span class="mark">2</span><span>On any device on the same Wi-Fi: open <code>http://&lt;ip&gt;:8889/desktop</code> in a browser → see the screen with sub-second latency.</span></li>
+        <li><span class="mark">3</span><span>The same URL works from Linux, Windows, phone, tablet, and TV browsers.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="references">
+    <h2><span class="num">7</span> Key references</h2>
+    <div class="card refs">
+      <a href="https://wiki.hypr.land/0.44.0/useful-utilities/xdg-desktop-portal-hyprland/" target="_blank" rel="noopener">Hyprland portal / PipeWire capture — Hyprland wiki</a>
+      <a href="https://mediamtx.org/docs/publish/ffmpeg" target="_blank" rel="noopener">FFmpeg → MediaMTX publishing — MediaMTX docs</a>
+      <a href="https://github.com/bluenviron/mediamtx" target="_blank" rel="noopener">MediaMTX — WebRTC (WHEP) server</a>
+    </div>
+  </section>
+
+  </div><!-- /tab-plan -->
+
+  <div id="tab-steps" style="display:none">
+    <section id="implementation-steps">
+      <h2><span class="num">✓</span> Implementation Steps</h2>
+      <p class="section-note">The whole plan as a checklist. <span style="color:var(--done);font-weight:600">✓</span> = verified / done · <span style="color:var(--muted)">○</span> = to do.</p>
+
+      <div class="platform-tabs">
+        <button class="ptab active" data-plat="linux" onclick="showPlatform('linux')">Linux</button>
+        <button class="ptab" data-plat="windows" onclick="showPlatform('windows')">Windows</button>
+        <button class="ptab" data-plat="macos" onclick="showPlatform('macos')">macOS</button>
+      </div>
+
+      <div id="plat-linux" class="plat-panel">
+        <div class="card">
+          <ul class="steps">
+            <li class="phase">Setup &amp; planning</li>
+            <li class="done"><span class="box">✓</span><s>Define architecture &amp; decisions</s></li>
+            <li class="done"><span class="box">✓</span><s>Write scope note (screen mirror, not Netflix)</s></li>
+            <li class="done"><span class="box">✓</span><s>Scaffold project frame (<code>host-streamer/</code>, <code>README.md</code>, <code>.gitignore</code>)</s></li>
+            <li class="done"><span class="box">✓</span><s>Write <code>PLAN.md</code> + <code>PLAN.html</code></s></li>
+
+            <li class="phase">Milestone 0 — Spike (validate capture → stream)</li>
+            <li class="done">
+              <span class="box">✓</span><s>Install FFmpeg + capture deps</s>
+              <div class="cmd-box">
+                <div class="cmd-head"><span>shell</span><button class="copy-btn" onclick="copyCmd(this)">copy</button></div>
+                <pre><code>sudo pacman -S --needed ffmpeg xdg-desktop-portal xdg-desktop-portal-hyprland wf-recorder intel-media-driver libva-utils</code></pre>
+              </div>
+            </li>
+            <li class="done">
+              <span class="box">✓</span><s>Confirm VAAPI hardware encode</s> <em>(H.264 EncSlice available)</em>
+              <div class="cmd-box">
+                <div class="cmd-head"><span>shell</span><button class="copy-btn" onclick="copyCmd(this)">copy</button></div>
+                <pre><code>vainfo</code></pre>
+              </div>
+            </li>
+            <li class="done">
+              <span class="box">✓</span><s>Validate Hyprland capture</s> <em>(1920×1080 H.264)</em>
+              <div class="cmd-box">
+                <div class="cmd-head"><span>shell</span><button class="copy-btn" onclick="copyCmd(this)">copy</button></div>
+                <pre><code>wf-recorder -f /tmp/test.mp4 -c libx264 -p preset=veryfast</code></pre>
+              </div>
+            </li>
+            <li class="done">
+              <span class="box">✓</span><s>Produce test stream</s>
+              <div class="cmd-box">
+                <div class="cmd-head"><span>shell</span><button class="copy-btn" onclick="copyCmd(this)">copy</button></div>
+                <pre><code>mkfifo /tmp/screen.ts</code></pre>
+              </div>
+              <div class="cmd-box">
+                <div class="cmd-head"><span>shell</span><button class="copy-btn" onclick="copyCmd(this)">copy</button></div>
+                <pre><code>wf-recorder -f /tmp/screen.ts -m mpegts -c libx264 -p preset=veryfast -p tune=zerolatency -p g=30 -r 30 -D &amp;</code></pre>
+              </div>
+              <div class="cmd-box">
+                <div class="cmd-head"><span>shell</span><button class="copy-btn" onclick="copyCmd(this)">copy</button></div>
+                <pre><code>ffmpeg -i /tmp/screen.ts -c copy -f mpegts tcp://0.0.0.0:8554?listen=1</code></pre>
+              </div>
+            </li>
+            <li class="done">
+              <span class="box">✓</span><s>Verify locally</s> <em>(headless decode: 320 frames)</em>
+              <div class="cmd-box">
+                <div class="cmd-head"><span>shell</span><button class="copy-btn" onclick="copyCmd(this)">copy</button></div>
+                <pre><code>ffmpeg -i tcp://localhost:8554 -f null -</code></pre>
+              </div>
+            </li>
+            <li class="done">
+              <span class="box">✓</span><s>Verify on the phone</s> <em>(VLC → Open network stream)</em>
+              <div class="cmd-box">
+                <div class="cmd-head"><span>VLC</span><button class="copy-btn" onclick="copyCmd(this)">copy</button></div>
+                <pre><code>tcp://192.168.1.8:8554</code></pre>
+              </div>
+            </li>
+
+            <li class="phase">Milestone 1 — Host streamer (Go)</li>
+            <li class="done">
+              <span class="box">✓</span><s>Install Go</s> <em>(go1.27.4)</em>
+              <div class="cmd-box">
+                <div class="cmd-head"><span>shell</span><button class="copy-btn" onclick="copyCmd(this)">copy</button></div>
+                <pre><code>sudo pacman -S go</code></pre>
+              </div>
+              <div class="cmd-box">
+                <div class="cmd-head"><span>shell</span><button class="copy-btn" onclick="copyCmd(this)">copy</button></div>
+                <pre><code>go version</code></pre>
+              </div>
+            </li>
+            <li class="done"><span class="box">✓</span><s>LAN IP detection</s> <em>(got 192.168.1.8, skips Mihomo TUN)</em></li>
+            <li class="done"><span class="box">✓</span><s>Launch + supervise FFmpeg</s> <em>(restarts after client disconnect)</em></li>
+            <li class="done"><span class="box">✓</span><s>Terminal QR code</s> <em>(qrterminal)</em></li>
+            <li class="done"><span class="box">✓</span><s>Clean shutdown on Ctrl-C</s> <em>(no stray processes)</em></li>
+            <li class="done">
+              <span class="box">✓</span><s>Build binary</s>
+              <div class="cmd-box">
+                <div class="cmd-head"><span>shell</span><button class="copy-btn" onclick="copyCmd(this)">copy</button></div>
+                <pre><code>cd host-streamer &amp;&amp; go build -o host-streamer .</code></pre>
+              </div>
+            </li>
+            <li class="done">
+              <span class="box">✓</span><s>Verify run</s> <em>(QR + URL shown; 295 frames decoded locally)</em>
+              <div class="cmd-box">
+                <div class="cmd-head"><span>shell</span><button class="copy-btn" onclick="copyCmd(this)">copy</button></div>
+                <pre><code>./host-streamer</code></pre>
+              </div>
+            </li>
+
+            <li class="phase" style="text-decoration:line-through">Milestones 2–4 — Android companion app (dropped — browser is the client)</li>
+
+            <li class="phase">Milestone 6 — Polish (stretch)</li>
+            <li><span class="box">○</span>Reconnect handling <em>(code)</em></li>
+            <li><span class="box">○</span>Kiosk wrapper (Chromium <code>--kiosk</code> or Electron) <em>(code)</em></li>
+            <li><span class="box">○</span>Hardware encode (VAAPI/NVENC/AMF) <em>(config)</em></li>
+            <li><span class="box">○</span>mDNS auto-discovery <em>(code)</em></li>
+            <li>
+              <span class="box">○</span>OS auto-start
+              <div class="cmd-box">
+                <div class="cmd-head"><span>shell</span><button class="copy-btn" onclick="copyCmd(this)">copy</button></div>
+                <pre><code>systemctl --user enable --now host-streamer.service</code></pre>
+              </div>
+            </li>
+            <li><span class="box">○</span>Audio (optional) <em>(code)</em></li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="plat-windows" class="plat-panel" style="display:none">
+        <div class="card following">Following soon..</div>
+      </div>
+
+      <div id="plat-macos" class="plat-panel" style="display:none">
+        <div class="card following">Following soon..</div>
+      </div>
+    </section>
+  </div><!-- /tab-steps -->
+
+</div>
+
+<footer>
+  Generated rendering of <code>PLAN.md</code> (the source of truth). Open <code>PLAN.html</code> in any browser.
+</footer>
+
+<script>
+  function showTab(name) {
+    document.getElementById('tab-plan').style.display = (name === 'plan') ? '' : 'none';
+    document.getElementById('tab-steps').style.display = (name === 'steps') ? '' : 'none';
+    document.querySelectorAll('.tab').forEach(function (t) {
+      t.classList.toggle('active', t.getAttribute('data-tab') === name);
+    });
+  }
+
+  function showPlatform(name) {
+    ['linux', 'windows', 'macos'].forEach(function (p) {
+      document.getElementById('plat-' + p).style.display = (p === name) ? '' : 'none';
+    });
+    document.querySelectorAll('.ptab').forEach(function (t) {
+      t.classList.toggle('active', t.getAttribute('data-plat') === name);
+    });
+  }
+
+  function copyCmd(btn) {
+    var box = btn.closest('.cmd-box');
+    var code = box.querySelector('code');
+    if (!code) return;
+    var text = code.textContent.trim();
+    function done() {
+      btn.textContent = 'copied ✓';
+      btn.classList.add('copied');
+      setTimeout(function () { btn.textContent = 'copy'; btn.classList.remove('copied'); }, 1600);
+    }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+  }
+</script>
+</body>
+</html>
